@@ -495,6 +495,7 @@ Both take the same arguments, with the same names as in `requests`:
 | `data={...}` | A form body; or `data=b"..."` sent as it is. Not together with `json`. |
 | `timeout=10` | Seconds before it gives up with `"offline"`. |
 | `max_age=600` | Reuse a saved answer younger than this many seconds, without a call. Left out: the module's `interval`. `0`: always call. |
+| `cache=False` | For calls whose answer holds secrets (OAuth token endpoints): nothing is saved, and a failure returns no old answer. |
 
 ```python
 # A GraphQL API (they read with POST)
