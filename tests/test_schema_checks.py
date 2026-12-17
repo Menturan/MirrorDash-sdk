@@ -162,3 +162,8 @@ def test_enum_source_needs_an_array_of_strings():
     not_strings = {"x": {"type": "array", "items": {"type": "integer", "enum_source": "installed_modules"}}}
     assert len(schema_errors(not_array)) == 1
     assert len(schema_errors(not_strings)) == 1
+
+
+def test_a_long_description_points_to_help():
+    assert schema_warnings({"a": {"type": "string", "default": "", "description": "x" * 60}}) == []
+    assert "move the rest to \"help\"" in schema_warnings({"a": {"type": "string", "default": "", "description": "x" * 61}})[0]

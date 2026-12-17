@@ -663,8 +663,9 @@ another value (MirrorDash 0.14 or newer), so write each default once, in the sch
 
 Every row is on `http://localhost:8000/design#forms`, drawn with its JSON beside it: copy from there.
 
-- **Keep `description` to one short sentence** (about 120 characters at most) and put anything longer (examples,
-  payload formats, edge cases) in `help`. The form stays light, and the owner opens the rest when needed.
+- **Keep `description` to one short line** (60 characters at most, so it fits a phone; `validate` warns above
+  that) and leave it out when the title says it all. Put anything longer (examples, payload formats, edge cases)
+  in `help`. The form stays light, and the owner opens the rest when needed.
 - **The key's name never changes the box:** a setting named `token` is a text box until it says
   `"format": "password"`. `mirrordash-sdk validate` warns about a secret-looking key without it, an `enum`
   without `enum_titles` (the owner would read `open_meteo` as "Open meteo"), a setting without a default,

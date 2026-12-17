@@ -79,6 +79,10 @@ def preferred_width_problem(value) -> str | None:
     return f'"preferred_width" must be a string like "28rem" (a positive number and rem), not {value!r}'
 
 
+# A description is one line under the title on a phone (~375 px) at most two; the rest goes in "help"
+DESCRIPTION_MAX = 60
+
+
 def schema_warnings(properties: dict, path: str = "", in_list: bool = False) -> list[str]:
     """One line per thing to fix in these settings (and the settings in their nested objects and lists).
     in_list: a list item's fields, which start empty in a new item, so they need no default."""
@@ -93,6 +97,9 @@ def schema_warnings(properties: dict, path: str = "", in_list: bool = False) -> 
         fmt = prop.get("format")
         if fmt is not None and fmt not in FORMATS:
             warnings.append(f"{name}: unknown format {fmt!r}; known: {sorted(FORMATS)}")
+        if isinstance(prop.get("description"), str) and len(prop["description"]) > DESCRIPTION_MAX:
+            warnings.append(f"{name}: the description is over {DESCRIPTION_MAX} characters; keep one short line "
+                            "and move the rest to \"help\" (an info button)")
         if prop.get("enum") and not (prop.get("enum_titles") or prop.get("enumNames")):
             warnings.append(f"{name}: an enum without enum_titles shows its raw values; add the words people read")
         if fmt == "slider" and not ("minimum" in prop and "maximum" in prop):
