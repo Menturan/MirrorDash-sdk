@@ -1,5 +1,6 @@
 """`mirrordash-sdk release` in a real Git repository, with a local repository standing in for GitHub."""
 import subprocess
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -142,3 +143,42 @@ def test_gh_gets_prerelease_only_for_test_versions(module, monkeypatch, version,
     create = next(c for c in calls if c[:3] == ("gh", "release", "create"))
     assert ("--prerelease" in create) is prerelease
     assert ("is released as a test version. Mirrors with Test versions on for this module offer it." in result.output) is prerelease
+
+
+def test_notes_from_commit_subjects():
+    from mirrordash_sdk.release import notes_from
+
+    assert notes_from([
+        "fix(settings): the source is OpenWeatherMap", "chore: bump", "test(x): more", "ci: matrix", "build: uv",
+        "refactor!: split", "style: format", "Release v1.0.0", "feat!: a new card", "show the wind", "tests: more",
+    ]) == "- The source is OpenWeatherMap\n- A new card\n- Show the wind"
+    assert notes_from(["chore: bump", "Release v1.0.0"]) == "- Maintenance release."
+    assert notes_from([]) == "- Maintenance release."
+
+
+def test_dry_run_prints_the_generated_notes(module):
+    git(module, "commit", "--quiet", "--allow-empty", "-m", "feat(card): shows the wind")
+    git(module, "commit", "--quiet", "--allow-empty", "-m", "chore: tidy")
+    result = release(module, "1.0.0", "--dry-run")
+    assert result.exit_code == 0, result.output
+    assert "Release notes:\n- Shows the wind\n- First\n" in result.output
+    assert "Notes: [g]enerated" not in result.output
+    assert "Release notes:\ncustom" in release(module, "1.0.0", "--dry-run", "--notes", "custom").output
+
+
+def test_gh_gets_the_notes_as_a_file(module, monkeypatch):
+    seen = []
+    real_run = subprocess.run
+
+    def fake_run(cmd, **kwargs):
+        if cmd[:3] == ("gh", "release", "create"):
+            seen.append((cmd, Path(cmd[cmd.index("--notes-file") + 1]).read_text()))
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        return subprocess.CompletedProcess(cmd, 0, "", "") if cmd[0] == "gh" else real_run(cmd, **kwargs)
+
+    monkeypatch.setattr("mirrordash_sdk.release.shutil.which", lambda cmd: "/usr/bin/" + cmd)
+    monkeypatch.setattr("mirrordash_sdk.release.subprocess.run", fake_run)
+    assert release(module, "1.0.0").exit_code == 0  # no terminal: the generated notes
+    assert "--generate-notes" not in seen[0][0] and seen[0][1] == "- First"
+    assert release(module, "1.0.1", "--notes", "my own").exit_code == 0
+    assert seen[1][1] == "my own"

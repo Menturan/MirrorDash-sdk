@@ -1282,6 +1282,18 @@ under **Modules → Add modules → Install from a Git URL or folder**.
 `pyproject.toml` to the same number as the tag, so the mirror shows the version you released. Mirrors
 offer the update on the module's card. (`--dry-run` shows what it would do without changing anything.)
 
+**The release notes** are the GitHub Release text and the module's changelog (there is no CHANGELOG.md).
+The command makes them from the commit subjects since the previous tag, newest first, as a bullet list:
+`fix(settings): the source is OpenWeatherMap` becomes *- The source is OpenWeatherMap*. Commits of type
+`chore`, `test`, `tests`, `ci`, `build`, `refactor` and `style`, `Release vX.Y.Z` commits and merges are
+left out; with nothing left the note is *- Maintenance release.* It shows them before the question to
+confirm and asks whether to keep them (`g`, the default) or write your own (`w`, opens `$EDITOR`
+prefilled with the generated ones; an empty text stops the release). `--notes "TEXT"` or
+`--notes-file PATH` gives your own text up front, used as is. With `--dry-run` it only prints them, and a
+run without a terminal (`echo y | ...`) takes the generated notes without asking. **Write commit subjects
+for mirror owners**, because they become the release notes: `fix(settings): the source is OpenWeatherMap`,
+not `fix typo in cfg`.
+
 **A test version:** a version ending in `aN`, `bN` or `rcN`, such as `uvx mirrordash-sdk release 1.10.0rc1`,
 becomes a GitHub **pre-release** (the version number decides; `1.10.0rc1` sorts before `1.10.0`). Mirrors
 only offer it when the owner switches on **Test versions** in that module's settings, under **Applies to

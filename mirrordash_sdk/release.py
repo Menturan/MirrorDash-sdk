@@ -2,7 +2,7 @@
 
 Mirrors offer a module's newest GitHub Release, and show the version in its pyproject.toml. This
 sets both from one number, so they never differ: version in pyproject.toml, commit, tag vX.Y.Z,
-push, the GitHub Release and the `mirrordash-module` topic on the repository, which mirrors search for
+push, the GitHub Release (its text, made from the commit subjects or written by the owner, is the changelog) and the `mirrordash-module` topic on the repository, which mirrors search for
 (with the `gh` tool, or what to do by hand).
 
 A version like 1.10.0rc1 (a1, b1, rc1) is a test version: it becomes a GitHub pre-release, which mirrors
@@ -12,6 +12,7 @@ as PEP 440 does (1.10.0rc1 < 1.10.0), with a small parser here so the SDK needs 
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import click
@@ -45,7 +46,23 @@ def is_prerelease(version: str) -> bool:
     return parse(version)[3] < 3
 
 
-def release_module(path: Path, version: str | None, dry_run: bool = False) -> None:
+SUBJECT = re.compile(r"^(\w+)(?:\([^)]*\))?!?: ")
+SKIPPED = {"chore", "test", "tests", "ci", "build", "refactor", "style"}
+
+
+def notes_from(subjects: list[str]) -> str:
+    """The release notes from commit subjects (newest first): a bullet per subject owners care about."""
+    lines = []
+    for subject in subjects:
+        match = SUBJECT.match(subject)
+        if re.match(r"Release v?\d", subject) or (match and match[1].lower() in SKIPPED):
+            continue
+        text = subject[match.end():] if match else subject
+        lines.append(f"- {text[:1].upper()}{text[1:]}")
+    return "\n".join(lines) or "- Maintenance release."
+
+
+def release_module(path: Path, version: str | None, dry_run: bool = False, notes: str | None = None) -> None:
     root = path.resolve()
 
     def run(*cmd, change=False, check=True):
@@ -97,6 +114,21 @@ def release_module(path: Path, version: str | None, dry_run: bool = False) -> No
         click.echo("Running the tests...")
         if subprocess.run(["uv", "run", "--quiet", "pytest", "-q"], cwd=root).returncode != 0:
             raise Stop("the tests failed.")
+
+    # The notes become the GitHub Release text (the module's changelog): given, or from the commits since the last tag
+    if notes is None:
+        last = run("git", "describe", "--tags", "--abbrev=0", check=False)
+        notes = notes_from(run("git", "log", "--no-merges", "--format=%s", *([f"{last}..HEAD"] if last else [])).splitlines())
+        click.echo(f"Release notes:\n{notes}\n")
+        if not dry_run and click.get_text_stream("stdin").isatty() and click.prompt(
+            "Notes: [g]enerated from the commits, [w]rite your own (opens $EDITOR, prefilled with the generated ones)",
+            type=click.Choice(["g", "w"]), default="g", show_choices=False,
+        ) == "w":
+            notes = (click.edit(notes) or "").strip()
+            if not notes:
+                raise Stop("nothing was changed.")
+    elif dry_run:
+        click.echo(f"Release notes:\n{notes}\n")
     question = (
         f"Release {tag} as a test version (pre-release)? Only mirrors with Test versions on for this module are offered it."
         if test_version else f"Release {tag}?"
@@ -122,7 +154,11 @@ def release_module(path: Path, version: str | None, dry_run: bool = False) -> No
     if dry_run:
         click.echo(f"\nDry run: nothing was changed. Without --dry-run this releases {tag}{' as a test version (pre-release)' if test_version else ''}.")
     elif shutil.which("gh"):
-        run("gh", "release", "create", tag, "--title", tag, "--generate-notes", *(["--prerelease"] if test_version else []), change=True)
+        with tempfile.NamedTemporaryFile("w", suffix=".md") as notes_file:
+            notes_file.write(notes)
+            notes_file.flush()
+            run("gh", "release", "create", tag, "--title", tag, "--notes-file", notes_file.name,
+                *(["--prerelease"] if test_version else []), change=True)
         if test_version:
             click.echo(f"\n{tag} is released as a test version. Mirrors with Test versions on for this module offer it.")
         else:
@@ -135,4 +171,5 @@ def release_module(path: Path, version: str | None, dry_run: bool = False) -> No
         click.echo(f"\n{tag} is pushed. Last step, the GitHub Release (mirrors only see releases):")
         click.echo(f"  open {repo_url}/releases/new?tag={tag} and press 'Publish release'"
                    + (", after ticking 'Set as a pre-release' (it is a test version)." if test_version else "."))
+        click.echo(f"Paste these as the release text:\n{notes}")
         click.echo(f"And the topic mirrors search for: {BY_HAND}")

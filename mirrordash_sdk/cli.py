@@ -48,14 +48,20 @@ def validate_cmd(path):
 @click.argument("version", required=False)
 @click.option("--path", "-p", default=".", type=click.Path(exists=True, file_okay=False, path_type=Path), help="The module's folder (default: .)")
 @click.option("--dry-run", is_flag=True, help="Show what it would do, change nothing")
-def release_cmd(version, path, dry_run):
+@click.option("--notes", help="The release notes, used as is (default: made from the commit subjects)")
+@click.option("--notes-file", type=click.Path(exists=True, dir_okay=False, path_type=Path), help="Read the release notes from this file")
+def release_cmd(version, path, dry_run, notes, notes_file):
     """Release a new version of the module, e.g. `release 1.0.2`: sets it in pyproject.toml, tags it,
     pushes and makes the GitHub Release that mirrors install from.
 
     A version ending in aN, bN or rcN (e.g. `release 1.10.0rc1`) is a test version: it becomes a GitHub
     pre-release. Mirrors only offer it when the owner switches on "Test versions" in that module's
-    settings (under "Applies to the whole module"). A plain X.Y.Z is a normal release."""
-    release_module(path, version, dry_run)
+    settings (under "Applies to the whole module"). A plain X.Y.Z is a normal release.
+
+    The GitHub Release text is the module's changelog. Without --notes or --notes-file it is made from the
+    commit subjects since the last tag, and you choose to keep it or write your own (a script, with no
+    terminal, takes the generated notes)."""
+    release_module(path, version, dry_run, notes_file.read_text().strip() if notes_file else notes)
 
 @main.command("register")
 @click.argument("path", default=".", type=click.Path(exists=True, file_okay=False, path_type=Path))
