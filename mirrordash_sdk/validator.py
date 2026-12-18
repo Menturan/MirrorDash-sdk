@@ -413,3 +413,26 @@ def validate_module(path_str: str, exit_on_fail: bool = True) -> bool:
     else:
         print("  STATUS: PASS (100% MirrorDash Compliant)")
     return True
+
+
+def validate_json(path_str: str) -> dict:
+    """Run validate_module and return what it printed as {"ok", "errors", "warnings", "passed"}.
+    ponytail: reads the "[✓]/[✗]/[!]" lines back, so the text and the JSON can't drift apart; a line indented
+    further belongs to the entry above it. Upgrade path: make validate_module collect results itself."""
+    import contextlib
+    import io
+
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        ok = validate_module(path_str, exit_on_fail=False)
+    found = {"[✓]": [], "[✗]": [], "[!]": []}
+    last = None
+    for line in out.getvalue().splitlines():
+        if line.startswith("  [") and line[2:5] in found:
+            last = found[line[2:5]]
+            last.append(line[6:].strip())
+        elif line.startswith("      ") and last:
+            last[-1] += "\n" + line.strip()
+        else:
+            last = None
+    return {"ok": ok, "errors": found["[✗]"], "warnings": found["[!]"], "passed": found["[✓]"]}

@@ -5,7 +5,8 @@ import logging
 import os
 from datetime import datetime
 
-from fastapi import APIRouter, Header, HTTPException  # on the mirror already: not in pyproject's dependencies
+# fastapi is on the mirror already: not in pyproject's dependencies
+from fastapi import APIRouter, Header, HTTPException
 
 logger = logging.getLogger("mirrordash.modules.$package_name")
 

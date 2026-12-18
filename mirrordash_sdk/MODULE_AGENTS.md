@@ -22,6 +22,31 @@ uvx mirrordash-sdk start
 ```
 `uvx mirrordash-sdk quickstart mirrordash-<name> --agents` does all of the above in one go and opens the browser.
 
+### Check Your Work
+Run these from the module directory until both pass, and look at the card after every change you can see:
+```bash
+uvx mirrordash-sdk check        # tests, validate and ruff; one summary, exit code 0 only when all pass
+uvx mirrordash-sdk screenshot   # card.png (the card) and card-screen.png (the whole mirror); starts a local mirror if none runs
+```
+Open `card.png` and check the card shows what the user asked for, at a glance from two metres. `validate --json` gives the validator's findings as JSON.
+
+### Modules to Learn From
+Before you write a part, read how a published module does it (all at `https://github.com/Menturan/<module>`):
+
+| To do this | Read |
+|---|---|
+| A public JSON API without a key | `mirrordash-krisinformation` (`self.fetch_json`, `preview/fixtures.json`) |
+| An API key setting | `mirrordash-weather` (`"format": "password"`, keeps the last good answer) |
+| RSS / Atom feeds | `mirrordash-news` (ElementTree, several feeds at once) |
+| iCalendar feeds | `mirrordash-calendar` (webcal and https, parallel fetches) |
+| A login with OAuth | `mirrordash-now-playing-spotify` (PKCE, no client secret, its own `/login` route) |
+| A choice list filled by the module | `mirrordash-tv` (`settings_list_source`), `mirrordash-skolmatsedel` (two lists, the second depends on the first) |
+| Settings fields made by the module | `mirrordash-foreground-theme` (`settings_fields_settings`) |
+| Its own web address | `mirrordash-heads-up` (`POST /show` in `sources/web.py`) |
+| A background loop | `mirrordash-tv` (`run_loop`) |
+| Events from other modules or hardware | `mirrordash-foreground-theme` (subscribes to `hardware.motion`), `mirrordash-homeassistant` (publishes shared entities) |
+| The smallest module, with a script in the card | `mirrordash-clock` |
+
 ---
 
 ## 2. Coding Rules for Modules
@@ -135,6 +160,6 @@ Before submitting a pull request or code change:
    - Step-by-step setup instructions for API keys/tokens (if any).
    - A `screenshot.png` at the repository root, referenced in the README (GitHub shows it; the mirror shows the repository's "About" text).
 3. Keep `<package>/preview/` current: `fixtures.json` (`{"captured": "<date>", "answers": {"<host/path pattern>": "<file>"}}`) and a made-up sample answer for every address `render()` fetches, so the admin page's preview shows real-looking data (MODULE_GUIDE.md, *Sample answers for the preview*). No keys, no copied third-party text; `{"answers": {}}` for a module that fetches nothing.
-4. Run the test suite: `uv run pytest`, and `uvx mirrordash-sdk validate .`.
+4. Run `uvx mirrordash-sdk check` (tests, validate and ruff) until it passes, and look at `uvx mirrordash-sdk screenshot`'s `card.png`. The screenshot is also a good start for the README's `screenshot.png`.
 5. Share through GitHub only: commit, then `uvx mirrordash-sdk release X.Y.Z`, which sets the `pyproject.toml` version, tags `vX.Y.Z`, pushes, makes the GitHub Release and sets the `mirrordash-module` topic on the repository (a mirror lists only `mirrordash-*` repositories with that topic). `X.Y.ZrcN` (also aN, bN) releases a test version as a GitHub pre-release, offered only to mirrors with "Test versions" on for the module. Don't publish modules to PyPI; mirrors install from the Git URL and need the release.
    - Write commit subjects for mirror owners (`fix(settings): the source is OpenWeatherMap`): they become the GitHub Release notes, the module's changelog; `chore`, `test`, `ci`, `build`, `refactor` and `style` commits are left out.

@@ -14,6 +14,12 @@ The module shows example data right away. Change it in `mirrordash-my-widget/mir
 
 **New to this?** The [module guide](https://github.com/Menturan/MirrorDash-sdk/blob/master/MODULE_GUIDE.md) walks you through building a real module step by step, in about half an hour.
 
+**Building with an AI?** Give it this, with your idea filled in:
+
+```text
+Build a MirrorDash module that shows <what, and where the data comes from>. Start with `uvx mirrordash-sdk guide` and follow it. Ask me before you choose anything I haven't said.
+```
+
 ## What you get
 
 A module with every part a module can have, each marked `── <part> ──` in its code, template and tests: settings of every kind, fetching from an API with example data until there's a key, a device on the home network, saving files, its own web address, the mirror's button and public messages to other modules, GPIO pins, and a script that stays calm while a video plays. Its README lists each part's settings and texts: keep what you need, delete the rest. It shows its data with the mirror's component library (`http://localhost:8000/design`), so it needs no CSS, and every part has its tests (`uv run pytest`).

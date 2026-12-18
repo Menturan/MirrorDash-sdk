@@ -28,3 +28,23 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["$package_name"]
+
+# Lint (`mirrordash-sdk check` runs `ruff check`): the rules that catch real mistakes, not a style
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # typographic quotes and › in user-facing text are on purpose
+    "E501",    # long lines: the comments explain why, and wrapping them only hides that
+    "E731",    # a named lambda reads fine for one-line helpers
+    "B904",    # raise ... from e: worth doing when a handler is touched anyway, not in one sweep
+    "SIM105",  # try/except/pass vs contextlib.suppress: both read fine
+    "SIM108",  # a ternary isn't always easier to read than if/else
+    "SIM114",  # merging if-branches with the same body hides why there are two cases
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests may block, poll and fire tasks off: no event loop there serves a mirror; fakes keep class-level dicts
+"tests/**" = ["ASYNC", "RUF006", "RUF012"]

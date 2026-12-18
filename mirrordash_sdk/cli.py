@@ -1,9 +1,14 @@
+import json
+import sys
+
 import click
 from importlib.resources import files
 from pathlib import Path
 
 from .scaffolder import create_module
-from .validator import validate_module
+from .check import run_checks
+from .screenshot import take_screenshot
+from .validator import validate_json, validate_module
 from .release import release_module
 from .manager import (
     register_module,
@@ -48,9 +53,30 @@ def guide_cmd():
 
 @main.command("validate")
 @click.argument("path", default=".", type=click.Path(exists=True, file_okay=False, path_type=Path))
-def validate_cmd(path):
+@click.option("--json", "as_json", is_flag=True, help="Print one JSON object (ok, errors, warnings, passed) instead of text")
+def validate_cmd(path, as_json):
     """Validate a module's structure and conformity."""
-    validate_module(str(path))
+    if not as_json:
+        validate_module(str(path))
+        return
+    result = validate_json(str(path))
+    click.echo(json.dumps(result, ensure_ascii=False))
+    sys.exit(0 if result["ok"] else 1)
+
+@main.command("check")
+@click.option("--path", "-p", default=".", type=click.Path(exists=True, file_okay=False, path_type=Path), help="The module's folder (default: .)")
+def check_cmd(path):
+    """Run the module's tests, the validator and ruff; exit 0 only when all three pass."""
+    sys.exit(0 if run_checks(path) else 1)
+
+@main.command("screenshot")
+@click.option("--path", "-p", default=".", type=click.Path(exists=True, file_okay=False, path_type=Path), help="The module's folder (default: .)")
+@click.option("--out", "-o", default="card.png", type=click.Path(dir_okay=False, path_type=Path), help="The card's picture (default: card.png in the module folder); the whole screen goes beside it as <name>-screen.png")
+@click.option("--width", default=1080, show_default=True, help="Screen width in pixels")
+@click.option("--height", default=1920, show_default=True, help="Screen height in pixels")
+def screenshot_cmd(path, out, width, height):
+    """Take a picture of the module's card on a local mirror (uses the one running, or starts one)."""
+    sys.exit(0 if take_screenshot(path, out, width, height) else 1)
 
 @main.command("release")
 @click.argument("version", required=False)

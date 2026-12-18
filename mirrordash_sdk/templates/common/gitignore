@@ -13,3 +13,7 @@ dist/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Pictures of the card (mirrordash-sdk screenshot)
+card.png
+card-screen.png
