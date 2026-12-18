@@ -4,7 +4,7 @@ a setting without a default, "shared" where the core ignores it."""
 
 import re
 
-# Every keyword the admin page reads in a setting (MirrorDash 0.14): JSON Schema's own and ours
+# Every keyword the admin page reads in a setting: JSON Schema's own and ours
 KEYWORDS = {"type", "default", "title", "description", "enum", "enum_titles", "enumNames", "format", "items",
             "properties", "required", "minimum", "maximum", "minLength", "maxLength", "pattern", "pattern_message",
             "step", "uniqueItems", "show_if", "group", "accept", "max_files", "shared", "help", "copy_value", "unit", "min_label"}

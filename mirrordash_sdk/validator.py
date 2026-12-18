@@ -149,7 +149,7 @@ def validate_module(path_str: str, exit_on_fail: bool = True) -> bool:
             # Check CancelledError (a module without its own run_loop has nothing to let through)
             if "def run_loop" in plugin_content and "CancelledError" not in plugin_content:
                 print("  [✗] plugin.py does not appear to catch and re-raise asyncio.CancelledError.")
-                print("      Every MirrorDash module run_loop must handle CancelledError cleanly (Rule #5).")
+                print("      Every MirrorDash module run_loop must handle CancelledError cleanly (MODULE_AGENTS.md, Fetching and the Event Loop).")
                 has_errors = True
             elif "def run_loop" in plugin_content:
                 print("  [✓] plugin.py references CancelledError (clean shutdown support)")

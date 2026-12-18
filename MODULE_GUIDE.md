@@ -762,8 +762,8 @@ The owner can add your module more than once (three Home Assistant cards). A set
 all of them, like a server's address or an account's token, gets `"shared": true`:
 
 ```json
-"url":   {"type": "string", "format": "lan-url", "title": "Home Assistant address", "shared": true},
-"token": {"type": "string", "format": "password", "title": "Access token", "shared": true}
+"url":   {"type": "string", "format": "lan-url", "title": "Home Assistant address", "shared": true, "default": ""},
+"token": {"type": "string", "format": "password", "title": "Access token", "shared": true, "default": ""}
 ```
 
 - **The owner types it once.** Each instance's form shows it with a note ("Shared: set in Shared settings above.") and an
