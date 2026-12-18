@@ -1282,8 +1282,8 @@ one click. They can also paste its address (`git+https://github.com/<you>/mirror
 under **Modules → Add modules → Install from a Git URL or folder**.
 
 > [!IMPORTANT]
-> **Without a GitHub Release, mirrors can't see or install the module.** They always install the newest
-> release, not what's on your main branch.
+> **Mirrors list a module by its `mirrordash-module` topic and install its newest GitHub Release**, never
+> what's on your main branch: without a release it can't be installed. `release` sets up both.
 
 **A new version:** commit your changes, then `uvx mirrordash-sdk release 1.0.1`. It sets `version` in
 `pyproject.toml` to the same number as the tag, so the mirror shows the version you released. Mirrors
