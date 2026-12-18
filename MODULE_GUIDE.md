@@ -137,8 +137,7 @@ What it does, from the bottom up:
 
 - `render()` asks Open-Meteo for the current weather with `self.fetch_json` (a helper the mirror gives
   every module, see [part 5](#5-fetching-data)), turns the answer into what to show with `parse()`, and
-  fills in `templates/widget.html` with it. An answer younger than `interval` is reused, so a restart
-  doesn't ask Open-Meteo again.
+  fills in `templates/widget.html` with it.
 - There is no loop to write: the mirror calls `render()`, shows what it returns, waits `interval` seconds
   (600 = 10 minutes) and starts over. If `render()` fails, the error is logged and it's tried again at the
   next round.
@@ -242,8 +241,8 @@ page builds a form from it. Add a `show_wind` setting: replace everything in
 Now try it as a user would:
 
 1. Open `http://localhost:8000/admin` and log in with `mirrordash`.
-2. Open **Modules**, find **Outside** and press **Configure**.
-3. Under **Module Settings**, turn **Show Wind** off, then press **Save Configuration** at the bottom.
+2. Open **Modules**, find **Outside** and press **Settings**.
+3. Turn **Show Wind** off, then press **Save changes** at the bottom.
 
 **You should see:** the mirror shows only the humidity. Turn it on again and the wind comes back.
 
@@ -310,7 +309,8 @@ uvx mirrordash-sdk validate .
 ```
 
 **You should see:** `STATUS: PASS WITH WARNINGS`. The only warning is the missing `screenshot.png`; take
-a screenshot of your module in the browser and save it as `screenshot.png` in the module's folder.
+a screenshot of your module in the browser (or run `uvx mirrordash-sdk screenshot`) and save it as
+`screenshot.png` in the module's folder.
 
 You've built a real module. The rest of this guide explains each part in more detail.
 
@@ -338,15 +338,15 @@ mirrordash-outside/                  the module's folder (and later its GitHub r
 1. The mirror finds your module through the *entry point* in `pyproject.toml` (`create-module` writes it
    for you).
 2. It creates your class: `OutsideModule(config)`. `config` holds the module's settings.
-3. It gives the object a few helpers: `self.render_template`, `self.translate`, `self.fetch_json` and `self.fetch`.
-   They don't exist yet inside `__init__`, so use them from `render`.
+3. It gives the object its helpers (`self.render_template`, `self.translate`, `self.fetch_json`, and more:
+   [part 13](#13-reference-what-the-mirror-gives-your-module)). They don't exist yet inside `__init__`, so use
+   them from `render`.
 4. It calls `await render()` and shows the HTML it returns, then again every `interval` seconds, and at
    once when something calls `self.changed.set()` (a button, a value sent to the module).
 
 **Your own loop:** a module that keeps its own time (a clock that ticks, a stream, a time of day) writes
 `async def run_loop(self, broadcast_func)` instead. The mirror then runs only that, as long as the mirror
-does; it sends HTML with `await broadcast_func(self.name, html)`. A module without `run_loop` needs
-MirrorDash 0.10 or newer.
+does; it sends HTML with `await broadcast_func(self.name, html)`.
 
 **`async` and `await`:** the mirror runs all modules at the same time. `async def` marks a function that
 can wait without blocking the others, and `await` is where it waits: for data (`await self.fetch_json(...)`),
@@ -368,8 +368,8 @@ its own, as a user of its own. On a mirror that means:
 
 - It reaches the **internet**, but not the mirror's own pages and not devices on the **home network**,
   except the addresses the owner typed in a setting marked `"format": "lan-url"` (see [part 6](#6-settings)).
-- It writes only in its `data_dir` and `cache_dir` (see [part 8](#8-saving-files)). It can't read
-  MirrorDash's settings, passwords or logins, nor another module's settings or files, and it has no `sudo`.
+- It writes only in its `data_dir` and `cache_dir` ([part 8](#8-saving-files)). It can't read MirrorDash's
+  settings, passwords or logins, nor another module's settings or files, and it has no `sudo`.
 - It can use **I²C and SPI**, and the free **GPIO** pins it asks the mirror for with `self.gpio` (see
   [part 9](#9-hardware-video-web-addresses-and-home-assistant)), and it can **play sound**, but not use the
   camera or a microphone.
@@ -414,7 +414,7 @@ The most useful components:
 
 - **No background color** on your module: it floats on the black mirror.
 - **Full-screen modules** (a photo behind everything, snow in front): the owner can put a module in the
-  `background` or `foreground` position (MirrorDash 0.12 or newer). There the card is see-through and fills
+  `background` or `foreground` position. There the card is see-through and fills
   the screen edge to edge. Your CSS can't see where its card sits, so the mirror tells it: a card there has
   `--md-layer-size: 100%`. Size your content with it, and its box size as the fallback:
   `width: var(--md-layer-size, 40vw); height: var(--md-layer-size, auto)` fills the screen in a layer and
@@ -432,6 +432,11 @@ The most useful components:
   step, no `mask-image` and `will-change: transform` draws only when it moves, about a quarter of the
   cost (validate warns mildly). Say so in your README and give the owner a setting to turn the motion
   off or down: it's their mirror and their choice.
+- **Keep the GPU memory small.** A Pi 3 has a 256 MB GPU pool and the mirror uses most of it. Each
+  full-screen layer (a big animated or `will-change` element, a `background` or `foreground` card) costs a
+  texture of its size, about 8 MB per 1920×1080: keep a module's layers under about 25 MB together. The
+  number of layers costs, not what is drawn inside one: draw many shapes in one layer, never one layer per
+  shape. Too much and the screen's renderer crashes.
 - The mirror's browser is **WebKit** (like Safari), not Chrome. Plain HTML, CSS and JavaScript work; avoid
   brand-new or Chrome-only features.
 
@@ -525,9 +530,8 @@ It always gives back two things: `data` (the answer) and `error` (what went wron
   what the service allows; free APIs often allow a request every few minutes.
 - **A restart doesn't call again.** The mirror restarts every module when a setting is saved, and after an
   update or a reboot. An answer younger than `self.interval` is reused (`error` is `None`), so the module
-  keeps to its schedule, a paid API too. Pass `max_age` for another limit, and `max_age=0` where a call
-  must happen (an *Update now* button). After a restart the next
-  call can come up to two intervals after the last one, once.
+  keeps to its schedule, a paid API too. `max_age=0` makes a call happen anyway (an *Update now* button).
+  After a restart the next call can come up to two intervals after the last one, once.
 - **At a time of day** (a lunch menu at 10:30): sleep until the next 10:30, and let `max_age` be the time
   since the last one, so an answer from after it is reused and an older one is fetched:
   ```python
@@ -550,7 +554,7 @@ It always gives back two things: `data` (the answer) and `error` (what went wron
   data, error = answer
   answer.fetched_at  # when the data was downloaded (a datetime), also for a saved answer; None without data
   ```
-- **The answer's headers** are there too (MirrorDash 0.12 or newer), read in any case. A busy service says
+- **The answer's headers** are there too, read in any case. A busy service says
   how long to wait in a 429's `Retry-After`; then `data` is the last good answer and the headers are the 429's:
   ```python
   answer = await self.fetch_json(URL)
@@ -568,7 +572,7 @@ It always gives back two things: `data` (the answer) and `error` (what went wron
 
 ### Sample answers for the preview
 
-The admin page shows your card beside its settings, as the unsaved settings would draw it (a MirrorDash newer than 0.10.0).
+The admin page shows your card beside its settings, as the unsaved settings would draw it.
 It runs your `render()` once with those settings, but `fetch`/`fetch_json` don't go out: they answer
 from sample answers you put in `preview/` in your package. No API is called and no key leaves the form.
 
@@ -600,7 +604,7 @@ mirrordash_my_widget/preview/current.json
   pin the mirror holds) and events you publish reach no one, so a relay can't switch from a preview.
   `validate` checks that every file `fixtures.json` names is there.
 - **A login of your own** (an OAuth service, a pairing) isn't there in the preview: its `data_dir` is a new,
-  empty folder. `config.get("preview")` is `True` there (MirrorDash 0.12 or newer), so skip the login and let
+  empty folder. `config.get("preview")` is `True` there, so skip the login and let
   the sample answers draw the card, instead of showing how to log in.
 
 ---
@@ -629,7 +633,7 @@ self.city = config["city"]
 
 **One rule picks the box: the `type`, changed by the `format`.** Each setting has a `type`, a `default`, a
 `title` and a `description`. The mirror hands your module every setting's `default` until the owner saves
-another value (MirrorDash 0.14 or newer), so write each default once, in the schema, and read
+another value, so write each default once, in the schema, and read
 `config["city"]`. The top `title` is the module's name in the admin page, `description` the line under it.
 
 | You want | Write | The owner sees |
@@ -643,7 +647,7 @@ another value (MirrorDash 0.14 or newer), so write each default once, in the sch
 | Yes or no | `"type": "boolean"` | a switch |
 | One of a few choices | `"enum": ["list", "grid"], "enum_titles": ["Rows", "Side by side"]` | a dropdown |
 | Several of a few choices | `"type": "array", "items": {"type": "string", "enum": [...]}` | boxes to tick |
-| Several of the installed modules | `"type": "array", "items": {"type": "string", "enum_source": "installed_modules"}` (no `enum`; MirrorDash 0.21.1) | boxes to tick, one per other installed module, by its title; the value is its package name (`mirrordash_x`). Modules installed later are unticked; one that is uninstalled drops out of the saved value |
+| Several of the installed modules | `"type": "array", "items": {"type": "string", "enum_source": "installed_modules"}` (no `enum`) | boxes to tick, one per other installed module, by its title; the value is its package name (`mirrordash_x`). Modules installed later are unticked; one that is uninstalled drops out of the saved value |
 | A list the owner fills in | `"type": "array", "items": {"type": "object", "title": "Station", "properties": {...}}` | rows to add, fold and move, each with any box in this table (not files); `items.title` names the button ("Add station") |
 | A secret (key, token) | `"format": "password"` | dots, with Show |
 | An address at home | `"format": "lan-url"` | a box; your module may reach only these addresses at home |
@@ -654,7 +658,7 @@ another value (MirrorDash 0.14 or newer), so write each default once, in the sch
 | Choices from outside (schools, places) | `"type": "object", "format": "list"` or `"search"` | a dropdown, or a box with suggestions (below) |
 | Boxes only your module can know (a device's readings) | `"type": "object", "format": "fields"` | the boxes your module returns, drawn as the form's own (below) |
 | A rule on what is typed | `"required": ["url"]` beside `properties`; `minimum`/`maximum`, `minLength`/`maxLength`, `pattern` + `pattern_message` | the error before saving; the mirror refuses to save it |
-| A longer explanation | `"help": "Find the ID under Settings, Devices & services."` beside a one-line `description` | an info button after the title opens it in a popup (plain text; older MirrorDash versions ignore it) |
+| A longer explanation | `"help": "Find the ID under Settings, Devices & services."` beside a one-line `description` | an info button after the title opens it in a popup (plain text) |
 | A setting only for one choice | `"show_if": {"source": ["immich"]}` (a switch: `[true]`) | it shows only while that setting has one of the values |
 | A setting for everything but some choices | `"show_if": {"source": {"not": [""]}}` | it shows while that setting has none of the values (here: while it is not empty) |
 | A text shown under a switch | `"copy_value": "mymodule.{entity_id}"` on a `boolean` (`{entity_id}` is the value of another setting of the same form or list row; `<entity_id>` while it is empty) | while the switch is on, a "Shared as" row shows the text with a copy button, e.g. an event name the owner must type into another module |
@@ -665,7 +669,9 @@ Every row is on `http://localhost:8000/design#forms`, drawn with its JSON beside
 
 - **Keep `description` to one short line** (60 characters at most, so it fits a phone; `validate` warns above
   that) and leave it out when the title says it all. Put anything longer (examples, payload formats, edge cases)
-  in `help`. The form stays light, and the owner opens the rest when needed.
+  in `help`.
+- **The admin page is in English only:** write titles, descriptions, `help` and the errors you `raise` in English.
+  `translations/` ([part 7](#7-translations)) are for what the mirror shows.
 - **The key's name never changes the box:** a setting named `token` is a text box until it says
   `"format": "password"`. `mirrordash-sdk validate` warns about a secret-looking key without it, an `enum`
   without `enum_titles` (the owner would read `open_meteo` as "Open meteo"), a setting without a default,
@@ -679,20 +685,20 @@ Every row is on `http://localhost:8000/design#forms`, drawn with its JSON beside
   (`config["advanced"]["timeout"]`), the others keep them where they are.
 - **A list's rows** get the same boxes as the form, `show_if` (naming a field of the same row) and `group`
   too; a `lan-url` in a row opens that address to your module, and a backup without a password leaves out a
-  `password` in a row (MirrorDash 0.14 or newer).
-- **Don't add these yourself:** `instance_name` (the owner's name for one, MirrorDash 0.16 or newer), `enabled`, `position`,
+  `password` in a row.
+- **Don't add these yourself:** `instance_name` (the owner's name for one), `enabled`, `position`,
   `carousel_group`, `carousel_interval`, `show_in_privacy` and `schedule`. The mirror adds them to every
   module's form, together with the heading, size and opacity settings below.
-  `max_width`, `max_height`, `z_index` and `opacity` are gone (`mirrordash-sdk validate` fails on them): size is
-  `width_percent` and `height_percent` (the owner's; a module states a wish with `preferred_width`), opacity is `opacity_percent`, and stacking follows the module order.
-- **Words for the form** (MirrorDash 0.21 or newer): a setting that picks how the module looks is `layout`,
+  `max_width`, `max_height`, `z_index` and `opacity` are gone (`mirrordash-sdk validate` fails on them): use
+  `preferred_width` and the settings below; stacking follows the module order.
+- **Words for the form:** a setting that picks how the module looks is `layout`,
   titled "Look"; a secret is titled "API key" or "Access token" (the service's name goes in the description);
   a unit goes in `"unit"`, never in the title ("Update interval", not "Update Interval (Seconds)");
   a group of one setting is no group, drop it. `mirrordash-sdk validate` warns about the last three.
 
 ### Heading, size and defaults the core draws
 
-Every module gets these settings from the core (MirrorDash 0.21 or newer), so don't write them:
+Every module gets these settings from the core, so don't write them:
 
 | Setting | What it does |
 | :--- | :--- |
@@ -749,13 +755,11 @@ reduced motion it fades. The `.module-header` stays put while the rest scrolls, 
 heading. A module that animates its own overflow (a news ticker) sets `"overflow": {"default": "fade"}`.
 
 - When the owner saves, the mirror restarts your module with the new values.
-- **The admin page is in English only**: write titles, descriptions and the errors below in English.
-  `translations/` (part 7) are for what the mirror shows.
 
 ### Settings shared by every instance
 
 The owner can add your module more than once (three Home Assistant cards). A setting that is the same for
-all of them, like a server's address or an account's token, gets `"shared": true` (MirrorDash 0.19 or newer):
+all of them, like a server's address or an account's token, gets `"shared": true`:
 
 ```json
 "url":   {"type": "string", "format": "lan-url", "title": "Home Assistant Address", "shared": true},
@@ -772,7 +776,7 @@ all of them, like a server's address or an account's token, gets `"shared": true
   and not on the core's own settings. Elsewhere the mirror ignores it, and `mirrordash-sdk validate` warns.
 - **`required` opens it:** when a shared setting is named in the schema's `required` and is still empty, the
   shared block at the top of the settings sheet opens by itself (otherwise it is one folded row), so the owner
-  sees what is missing (MirrorDash 0.21 or newer).
+  sees what is missing.
 - **Share what belongs to an account or a server,** not what belongs to one card (which city, which entity):
   only you know which is which, so the owner can't choose.
 
@@ -780,7 +784,7 @@ all of them, like a server's address or an account's token, gets `"shared": true
 
 When the choices come from outside your module, mark the setting `"format": "list"` (a dropdown) or
 `"format": "search"` (a box with suggestions as the owner types), with `"type": "object"`, and write one
-method for it, named after the setting's key (MirrorDash 0.13 or newer):
+method for it, named after the setting's key:
 
 ```json
 "municipality": {"type": "object", "format": "list", "title": "Municipality"},
@@ -826,7 +830,7 @@ async def settings_search_place(self, item, query):
 
 When the boxes themselves depend on what your module finds out (the readings an entity has, the options of an
 account), mark the setting `"format": "fields"`, with `"type": "object"`, and write one method for it, named
-after the setting's key (MirrorDash 0.19 or newer). It can sit at the top of the settings or in a list's row:
+after the setting's key. It can sit at the top of the settings or in a list's row:
 
 ```json
 "extras": {"type": "object", "format": "fields", "title": "Extra Readings", "description": "Ticked ones are shown."}
@@ -973,7 +977,7 @@ event_bus.publish("mirrordash_garage.door", {"open": True}, public=True)
   a key or a password in it.
 - Up to 20 a second; more are dropped.
 
-**Listening to one message from every module.** Subscribe to `*.<event>` (MirrorDash 0.21.1) to get the
+**Listening to one message from every module.** Subscribe to `*.<event>` to get the
 event named `<event>` from every module, without knowing their package names: `event_bus.subscribe("*.heads_up", self.on_heads_up)`
 gets `mirrordash_garage.heads_up`, `mirrordash_x.heads_up` and so on. The `*` stands for exactly one
 package name, so `a.b.heads_up` does not match, and no other wildcard works (`*` alone, `a.*`).
@@ -1068,7 +1072,7 @@ self.player = await asyncio.create_subprocess_exec(
 
 **When your card is shown.** `on_shown(shown)` on your class is called at your module's start and
 whenever its card comes on the screen (`True`) or goes (`False`): the screen off, its schedule outside
-its times, or privacy mode without *Shown in Privacy Mode*. A carousel's turn doesn't count. Sync or async:
+its times, or privacy mode without *Show in privacy mode*. A carousel's turn doesn't count. Sync or async:
 
 ```python
     async def on_shown(self, shown):
@@ -1096,8 +1100,9 @@ async with self.video_window(url=self.url, output="jack", volume=0.3, hz=50) as 
 
 - `url`: an http or https address of a stream or file (H.264 video; HLS playlists work and are cut down
   to 720p without their subtitles, which would delay the picture by some 18 s). Nothing else plays:
-  not `file:`, not an address on the mirror or your home network. The mirror says why with a
-  `RuntimeError` when the call is refused.
+  not `file:`, not an address on the mirror, and an address on your home network only when it is one the
+  owner typed in a `"format": "lan-url"` setting of the module. The mirror says why with a `RuntimeError`
+  when the call is refused.
 - `output`: `"jack"` (the 3.5 mm jack, the default) or `"hdmi"` (the screen's speakers, if it has any; it
   plays without an error to one that has none, so let the owner choose, as Radio's `output` setting does).
   `volume`: 0 to 1, GStreamer's linear scale, so give it a curve like Radio's `cubic()`. 0 plays silently
@@ -1133,15 +1138,17 @@ from fastapi import APIRouter
 class GarageModule:
     def __init__(self, config):
         self.router = APIRouter()
-        self.router.post("/door")(self.on_door)   # POST http://mirrordash.local/api/modules/garage/door
+        self.router.post("/door")(self.on_door)   # POST http://mirrordash.local/api/modules/mirrordash_garage/door
 
     async def on_door(self, data: dict):
         self.door_open = data["open"]
         return {"ok": True}
 ```
 
-Anyone on the home network can call these addresses: the mirror doesn't ask them to log in. If a call
-does something, check a secret yourself, for example a token from your settings in a header. Plain HTTP
+`<instance>` is the module's own name for its first copy (`mirrordash_garage`), then `mirrordash_garage-2` and
+so on. Anyone on the home network can call these addresses: the mirror doesn't ask them to log in. If a call
+does something, check a secret yourself, for example a token from your settings in a header (not `Cookie` or
+`X-Api-Key`: the mirror leaves those out of the call). Plain HTTP
 only (no WebSockets), up to 1 MB in and 4 MB out, answered within 30 seconds. Your answer can't set
 cookies, and a browser opens an HTML answer as a sandboxed page, with no scripts.
 
@@ -1229,10 +1236,11 @@ show when something fails.
 Before you share the module, check it:
 
 ```bash
-uvx mirrordash-sdk validate .
+uvx mirrordash-sdk validate .   # the files, the entry point, the settings and the README
+uvx mirrordash-sdk check        # the tests, validate and ruff (the linter), with one summary
 ```
 
-It checks the files, the entry point, the settings and the README, and says what to fix.
+Both say what to fix. `uvx mirrordash-sdk screenshot` saves what the card looks like as `card.png`.
 
 ---
 
@@ -1361,13 +1369,24 @@ A `router` (FastAPI `APIRouter`) gives your module its own web addresses. See [p
 `async def on_control(self, name, value)` gets Home Assistant's commands for what you expose. See [part 9](#9-hardware-video-web-addresses-and-home-assistant).
 `async def on_shown(self, shown)` hears when your card comes on the screen and when it goes. See [part 9](#9-hardware-video-web-addresses-and-home-assistant).
 
-`fetch_json` and the component library need MirrorDash 0.5 or newer, `video_is_playing` 0.8.0, `video_window` 0.8.0 (the
-call as written here, with `url`, from the version after 0.16), `router`, `api_path`, `"format": "lan-url"` and `gpio` 0.9.1, `public=True` 0.9.4,
-`exposes`, `expose` and `on_control` 0.10.0, `"format": "icon"` 0.11.0 (an older mirror shows a plain text
-field), `answer.headers`, `"preview"`, `"format": "files"`, the `background` and `foreground` positions
-(`--md-layer-size`), `on_shown` and sound 0.12 (sound with the OS image after 0.11.0), the rules on what is typed, `"format": "list"` and `"search"` 0.13 (an older
-mirror shows an empty group for the last two), `"shared": true` 0.19 (an older mirror shows the setting in each instance's form, as any other), `"format": "fields"` 0.19 (an older mirror shows an empty group), `enum_source` and listening to `*.<event>` 0.21.1 (an older mirror shows no boxes and the wildcard hears nothing), `heading`, `show_header` as a core setting (a module's default for them) and the card size settings 0.21 (an older mirror draws no heading setting, so the template shows no custom text); `"unit"` and `"min_label"` and the `{"not": [...]}` form of `show_if` need no minimum, an older mirror ignores them; `mirrordash-sdk dev-setup` installs
-the right version.
+What needs which MirrorDash (an older one shows or does what is said in brackets, or nothing):
+
+| MirrorDash | What it adds |
+| :--- | :--- |
+| 0.5 | `fetch_json`, the component library |
+| 0.8.0 | `video_is_playing`, `video_window` (the call as written here, with `url`, from the version after 0.16) |
+| 0.9.1 | `router`, `api_path`, `"format": "lan-url"`, `gpio` |
+| 0.9.4 | `public=True` |
+| 0.10.0 | `exposes`, `expose` and `on_control`; a module without `run_loop` (only `render()`) |
+| 0.11.0 | `"format": "icon"` (a plain text field), the card preview in the admin page |
+| 0.12 | `answer.headers`, `"preview"`, `"format": "files"`, the `background` and `foreground` positions (`--md-layer-size`), `on_shown`, sound (with the OS image after 0.11.0) |
+| 0.13 | The rules on what is typed, `"format": "list"` and `"search"` (an empty group) |
+| 0.14 | Every setting's default handed to the module, `show_if`, `group`, sliders and the other boxes in a list's rows |
+| 0.19 | `"shared": true` (shown in each instance's form, as any other), `"format": "fields"` (an empty group) |
+| 0.21 | `heading`, `show_header` as core settings (a module's default for them), the card size settings, `help` and `copy_value`, `required` opening the shared settings (a template then shows no custom heading text) |
+| 0.21.1 | `enum_source` (no boxes) and listening to `*.<event>` (hears nothing) |
+
+`"unit"`, `"min_label"` and the `{"not": [...]}` form of `show_if` need no minimum: an older mirror ignores them. `mirrordash-sdk dev-setup` installs the right version.
 
 **Say which MirrorDash your module needs.** When you use something from this list, put the oldest MirrorDash
 that has it at the top of `config_schema.json`, as a plain version (not `>=0.12`):
