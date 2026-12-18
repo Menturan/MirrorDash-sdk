@@ -39,7 +39,7 @@ uvx mirrordash-sdk release 1.0.0                       # a new version mirrors c
 
 ## Share your module
 
-Push it to GitHub once, then run `uvx mirrordash-sdk release 1.0.0` for every version: it tags the version, makes the **GitHub Release** and puts the `mirrordash-module` topic on the repository, which mirrors need to list it. Mirrors install the module from its Git URL under **Admin → Modules** and offer updates when you make a new release. Nothing is built or uploaded anywhere else. The steps, test versions (`1.10.0rc1`) and the release notes are in [MODULE_GUIDE.md, part 11](https://github.com/Menturan/mirrordash-sdk/blob/master/MODULE_GUIDE.md#11-sharing-your-module).
+Push it to GitHub once, then run `uvx mirrordash-sdk release 1.0.0` for every version: it tags the version, makes the **GitHub Release** and puts the `mirrordash-module` topic on the repository, which mirrors need to list it. Mirrors then list it under **Modules → Add modules** and offer updates when you make a new release. Nothing is built or uploaded anywhere else. The steps, test versions (`1.10.0rc1`) and the release notes are in [MODULE_GUIDE.md, part 11](https://github.com/Menturan/mirrordash-sdk/blob/master/MODULE_GUIDE.md#11-sharing-your-module).
 
 ## Learn more
 

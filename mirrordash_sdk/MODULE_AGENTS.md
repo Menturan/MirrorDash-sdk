@@ -108,14 +108,14 @@ Every module follows the mirror's design system, so all of them look like one ca
 
 `config_schema.json` sits next to `plugin.py`; the core reads it as a file and never imports the module, so a `config_schema` in the class isn't read. Every keyword and format is in guide part 6 (and drawn at `/design#forms`); `validate` warns about unknown ones. The rules:
 
-- **The `type` picks the box, the `format` changes it; never the key's name.** Secrets (keys, tokens, passwords) get `"format": "password"`, an address on the home network `"format": "lan-url"`.
-- **Every setting has a title, a one-line `description` (60 characters at most) and a `default`.** The mirror hands the module each default until the owner saves another, so read `config["key"]` and don't repeat the default in code. Anything longer goes in `"help"`.
-- **A dropdown is `enum` with `enum_titles`** (the words the owner reads). Settings for one choice only get `show_if`, settings out of the way `group`; prefer both to a nested object.
-- **Don't declare what the core already draws:** `instance_name`, `enabled`, `position`, `carousel_group`, `carousel_interval`, `show_in_privacy`, `schedule`, the heading and size settings. To change the default of `show_header`, `heading`, `opacity_percent` or `overflow`, name it with only a `default`. For width, set the top-level `"preferred_width": "28rem"` (only when the module needs one). `max_width`, `max_height`, `z_index` and `opacity` are gone (`validate` fails).
-- **Choices from outside the module** are `"type": "object"` with `"format": "list"` or `"search"` and a method `async def settings_list_<key>(self, item)` / `settings_search_<key>(self, item, query)`; boxes only the module can know are `"format": "fields"` with `settings_fields_<key>(self, item)`. Key: a-z, 0-9 and `_`; `raise ValueError("…")` shows its text under the field (guide part 6).
-- **The admin page is English only:** titles, descriptions and those errors in English; `translations/` are for the mirror.
-- **Say which MirrorDash the module needs:** `"requires_mirrordash": "<version>"` at the top, a plain version like `"0.14"` (not `>=0.14`), the oldest MirrorDash that has every feature the module uses (the list is in guide part 13). The template sets it.
-- **Words for the form:** the look setting is `layout` titled "Look"; a secret is titled "API key" or "Access token"; a unit goes in `"unit"`, not the title; no group of one setting.
+- **The `type` picks the box, the `format` changes it; never the key's name.** Secrets get `"format": "password"`, a home-network address `"format": "lan-url"`.
+- **Every setting has a title, a `description` (one line, 60 characters at most) and a `default`.** Don't repeat the default in code; anything longer goes in `"help"` (guide part 6).
+- **A dropdown is `enum` with `enum_titles`.** Settings for one choice only get `show_if`, settings out of the way `group`; prefer both to a nested object.
+- **Don't declare what the core already draws** (`instance_name`, `enabled`, `position`, the carousel, privacy and schedule settings, heading and size settings); to change a default, name the key with only a `default`; width is the top-level `"preferred_width"`; `max_width`, `max_height`, `z_index` and `opacity` are gone (guide part 6).
+- **Choices from outside the module** use `"format": "list"` or `"search"` with `settings_list_<key>` / `settings_search_<key>`, own boxes `"format": "fields"` with `settings_fields_<key>`; `raise ValueError("...")` shows under the field (guide part 6).
+- **The admin page is English only:** titles, descriptions and those errors; `translations/` are for the mirror.
+- **Say which MirrorDash the module needs:** `"requires_mirrordash": "<version>"` at the top, a plain version like `"0.14"`, the oldest that has every feature used (guide part 13). The template sets it.
+- **Words for the form:** the look setting is `layout` titled "Look"; a secret is titled "API key" or "Access token"; a unit goes in `"unit"`, not the title; no group of one setting (guide part 6).
 
 ---
 

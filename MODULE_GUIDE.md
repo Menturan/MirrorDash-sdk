@@ -766,7 +766,7 @@ all of them, like a server's address or an account's token, gets `"shared": true
 "token": {"type": "string", "format": "password", "title": "Access token", "shared": true}
 ```
 
-- **The owner types it once.** Each instance's form shows it with a note ("Shared by all 3 instances") and an
+- **The owner types it once.** Each instance's form shows it with a note ("Shared: set in Shared settings above.") and an
   **Own value** switch: off, the instance uses the shared value and changing it changes them all; on, that
   instance keeps a value of its own.
 - **Your module sees nothing new:** `self.config["url"]` is the instance's own value, else the shared one, else the
@@ -939,7 +939,7 @@ something a caller sent you: look the name up in the folder's listing.
 
 ## 9. Hardware, video, web addresses and Home Assistant
 
-**Hardware messages.** When the user connected a button or a sensor under **Admin → Hardware → Sensors &
+**Hardware messages.** When the user connected a button or a sensor under **Hardware → Sensors &
 inputs**, the mirror sends a message for it on the *event bus*. You get the bus in `config`; subscribe in
 `__init__`:
 
@@ -999,7 +999,7 @@ other, if they all use the same shape:
 - A receiver lets the owner type the event name in a setting. The setting is the allow-list. Subscribe
   to exactly that name and check the data (a real number, a unit you know, a sane range). Never trust it.
 - Examples: Home Assistant sends `mirrordash_homeassistant.sensor.outdoor_temperature` for each entity
-  ticked "Share with Other Modules". Weather's "Outdoor Temperature From" setting takes such a name and
+  ticked "Share with other modules". Weather's "Outdoor temperature from" setting takes such a name and
   shows that value instead of the provider's current temperature.
 
 ```python
@@ -1169,7 +1169,7 @@ async for event in door.events():                   # event.pin, event.rising, e
 You get exactly those lines and nothing else: your module can't open `/dev/gpiochip*`, `/dev/gpiomem`
 or `/sys/class/gpio` (a whole chip would be the SD card's and the mirror's pins too), so `gpiod`,
 `gpiozero` and `RPi.GPIO` don't work there. Only free header pins: GPIO 0 and 1 (the HAT EEPROM), the pins
-the user picked under **Admin → Hardware**, and GPIO 2 and 3 while an I²C sensor is set up belong to the
+the user picked under **Hardware**, and GPIO 2 and 3 while an I²C sensor is set up belong to the
 mirror, and asking for them raises `RuntimeError` with the reason. The lines are yours until you call
 `close()` (or `with` the object) or the module stops. I²C and SPI devices you open yourself
 (`/dev/i2c-*`, `/dev/spidev*`).
@@ -1202,7 +1202,7 @@ for a binary_sensor or switch, one of `event_types` for an event); commands come
             await self.stop()
 ```
 
-Nothing is shown until the owner turns it on for your module's instance (**Admin → Settings → MQTT**), and a
+Nothing is shown until the owner turns it on for your module's instance (**Settings → MQTT**), and a
 command reaches you only for what you declared with `control` and the owner allowed, with a value the
 mirror already checked against your declaration. You never see the broker, its password, or who sent a
 command (MQTT can't tell), so a command must never do more than its declaration says: a `play_url` plays
@@ -1321,7 +1321,7 @@ Errors from your module start with its name, for example `mirrordash.modules.mir
 
 | Problem | Why | What to do |
 | :--- | :--- | :--- |
-| The module doesn't show at all. | It isn't added to the mirror, or it's turned off. | In the module's folder run `uvx mirrordash-sdk dev-setup -e`. Check **Admin → Modules** that it's turned on. |
+| The module doesn't show at all. | It isn't added to the mirror, or it's turned off. | In the module's folder run `uvx mirrordash-sdk dev-setup -e`. Check **Modules** that it's turned on. |
 | The panel says "Loading …" or shows old content, and `Failed to render template` is in the log. | A mistake in `widget.html`, for example a `{% if %}` without `{% endif %}`. | The log line says which line; fix it and save. |
 | The panel says "Loading …" or shows old content, and another error is in the log. | `plugin.py` crashed, for example on a key the answer doesn't have. | Read the error in the log; it names the file and line. The mirror tries again by itself. |
 | A change doesn't show. | The mirror runs without watching for changes. | Start it with `uvx mirrordash-sdk start` from the module's folder. |

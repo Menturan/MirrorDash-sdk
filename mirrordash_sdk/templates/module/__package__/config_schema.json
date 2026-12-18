@@ -39,7 +39,7 @@
       "type": "string",
       "format": "lan-url",
       "default": "",
-      "title": "Device at Home",
+      "title": "Device at home",
       "description": "A device on your home network whose answer is shown.",
       "help": "Optional, for example http://192.168.1.20/status."
     },
