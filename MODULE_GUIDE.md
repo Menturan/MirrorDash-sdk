@@ -263,7 +263,7 @@ ANSWER = {"current": {"temperature_2m": 13.8, "wind_speed_10m": 14.8, "relative_
 
 def make_module(**settings):
     """The module as the mirror sets it up, with the mirror's helpers replaced by fakes."""
-    module = OutsideModule(settings)
+    module = OutsideModule({"interval": 600, **settings})  # the mirror hands the schema's defaults
     module.render_template = MagicMock(side_effect=lambda name, **context: context)  # returns what the template gets
     module.translate = lambda key, default=None: default
     module.fetch_json = AsyncMock(return_value=(ANSWER, None))
@@ -694,7 +694,7 @@ Every row is on `http://localhost:8000/design#forms`, drawn with its JSON beside
 - **Words for the form:** a setting that picks how the module looks is `layout`,
   titled "Look"; a secret is titled "API key" or "Access token" (the service's name goes in the description);
   a unit goes in `"unit"`, never in the title ("Update interval", not "Update Interval (Seconds)");
-  a group of one setting is no group, drop it. `mirrordash-sdk validate` warns about the last three.
+  a group of one setting is no group, drop it. `mirrordash-sdk validate` warns about the last two.
 
 ### Heading, size and defaults the core draws
 
@@ -1117,7 +1117,7 @@ async with self.video_window(url=self.url, output="jack", volume=0.3, hz=50) as 
   end of the stream or a stop) and `video.reason` (`"end of stream"`, `"its card is hidden"`, `"the
   screen is resting"` or the error). The video ending doesn't leave the block: you do, when you have
   decided what comes next.
-- The mirror ends the video by itself when your card is hidden (schedule, Privacy Mode), when the screen
+- The mirror ends the video by itself when your card is hidden (schedule, privacy mode), when the screen
   starts to fade out, when the stream hangs or stalls for some 15 seconds, and when your module stops.
   `on_shown(False)` tells you at the same time, so leave the block there too.
 - **Why the mirror, not your module, runs the player:** your module runs without access to the video
