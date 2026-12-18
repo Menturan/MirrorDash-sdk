@@ -81,7 +81,7 @@ The root filesystem is read-only on a mirror: never write next to your code or r
 
 ### The Sandbox
 
-Every instance runs in its own process as its own user (guide part 3). So: no `sudo`; no home network except the addresses in `"format": "lan-url"` settings; no GPIO chip (`gpiod`, `gpiozero` and `RPi.GPIO` don't work: ask for pins with `await self.gpio([27], output=True)`); I²C, SPI and sound playback work, a microphone never (stop playing in `on_shown(False)`). A class `router` is served without a login: check a secret yourself. A public event is named `<package>.<what>` and every module can read it, so it never holds a secret. Hardware, video and Home Assistant are guide part 9.
+Every instance runs sandboxed (guide part 3): no `sudo`, the home network only at `"format": "lan-url"` addresses, no GPIO chip (`gpiod`, `gpiozero` and `RPi.GPIO` don't work: ask for pins with `await self.gpio([27], output=True)`); I²C, SPI and sound playback work, a microphone never (stop playing in `on_shown(False)`). A class `router` is served without a login: check a secret yourself. A public event is named `<package>.<what>` and every module can read it, so it never holds a secret. Hardware, video and Home Assistant are guide part 9.
 
 ---
 
@@ -99,7 +99,7 @@ Every module follows the mirror's design system, so all of them look like one ca
 - **No background colour** on the module: it floats on black. For your own CSS use the tokens (`--color-high-contrast`, `--color-standard-gray`, `--color-dimmed-charcoal`), put it in a `<style>` block in the template, and use Lucide icons (`<i data-lucide="cloud-rain"></i>`), never emoji.
 - **No fixed pixel widths.** Swedish or German text can be twice as long as English: flex or grid, `min-width: 0`, ellipsis. In the `background` or `foreground` position the card is see-through and `--md-layer-size` is `100%`: size with `var(--md-layer-size, 40vw)`.
 - **Avoid motion that never ends** (advised against, not forbidden; the owner decides). An `infinite` animation or a `requestAnimationFrame` loop redraws the whole screen 60 times a second and drops video frames; `validate` warns about both. A module that keeps moving says so in its README and has a setting to turn the motion off or down. Between updates the card stands still.
-- **Keep the GPU memory small.** A Pi 3 has a 256 MB GPU pool and the mirror uses most of it. Each full-screen layer (a big animated or `will-change` element, a `background`/`foreground` card) costs a texture of its size, about 8 MB per 1920×1080: keep a module's layers under about 25 MB together. The number of layers costs, not what is drawn inside one: draw many shapes in one layer, never one layer per shape. Too much and the screen's renderer crashes.
+- **Keep the GPU memory small** (guide part 4): a module's full-screen layers (big animated or `will-change` elements, a `background`/`foreground` card) under about 25 MB together, many shapes in one layer, never a layer per shape. Too much and the screen's renderer crashes on a Pi 3.
 - **Scripts run in a shadow DOM.** A template `<script>` gets `root`: query from it and keep timers on it (`clearInterval(root._timer); root._timer = setInterval(...)`). Never use `document.querySelector`, `document.currentScript` (null there) or globals (two instances would share them).
 
 ---

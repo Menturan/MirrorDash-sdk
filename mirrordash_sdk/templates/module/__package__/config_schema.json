@@ -54,7 +54,7 @@
     "relay_pin": {
       "type": "integer",
       "default": 0,
-      "title": "Relay GPIO Pin",
+      "title": "Relay GPIO pin",
       "description": "A relay that a double press on the button switches. 0: none.",
       "help": "The GPIO (BCM) number of the relay."
     }

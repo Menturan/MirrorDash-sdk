@@ -221,7 +221,7 @@ page builds a form from it. Add a `show_wind` setting: replace everything in
     "show_wind": {
       "type": "boolean",
       "default": true,
-      "title": "Show Wind",
+      "title": "Show wind",
       "description": "Show the wind speed."
     },
     "interval": {
@@ -242,7 +242,7 @@ Now try it as a user would:
 
 1. Open `http://localhost:8000/admin` and log in with `mirrordash`.
 2. Open **Modules**, find **Outside** and press **Settings**.
-3. Turn **Show Wind** off, then press **Save changes** at the bottom.
+3. Turn **Show wind** off, then press **Save changes** at the bottom.
 
 **You should see:** the mirror shows only the humidity. Turn it on again and the wind comes back.
 
@@ -622,7 +622,7 @@ module gets the values in `config` (read them in `__init__`):
   "properties": {
     "city":      { "type": "string",  "default": "Stockholm", "title": "City", "description": "Which city to show." },
     "api_key":   { "type": "string",  "default": "", "format": "password", "title": "API key", "description": "Your key from the service." },
-    "show_wind": { "type": "boolean", "default": true, "title": "Show Wind", "description": "Show the wind speed." }
+    "show_wind": { "type": "boolean", "default": true, "title": "Show wind", "description": "Show the wind speed." }
   }
 }
 ```
@@ -762,8 +762,8 @@ The owner can add your module more than once (three Home Assistant cards). A set
 all of them, like a server's address or an account's token, gets `"shared": true`:
 
 ```json
-"url":   {"type": "string", "format": "lan-url", "title": "Home Assistant Address", "shared": true},
-"token": {"type": "string", "format": "password", "title": "Access Token", "shared": true}
+"url":   {"type": "string", "format": "lan-url", "title": "Home Assistant address", "shared": true},
+"token": {"type": "string", "format": "password", "title": "Access token", "shared": true}
 ```
 
 - **The owner types it once.** Each instance's form shows it with a note ("Shared by all 3 instances") and an
@@ -833,7 +833,7 @@ account), mark the setting `"format": "fields"`, with `"type": "object"`, and wr
 after the setting's key. It can sit at the top of the settings or in a list's row:
 
 ```json
-"extras": {"type": "object", "format": "fields", "title": "Extra Readings", "description": "Ticked ones are shown."}
+"extras": {"type": "object", "format": "fields", "title": "Extra readings", "description": "Ticked ones are shown."}
 ```
 
 ```python
@@ -940,7 +940,7 @@ something a caller sent you: look the name up in the folder's listing.
 ## 9. Hardware, video, web addresses and Home Assistant
 
 **Hardware messages.** When the user connected a button or a sensor under **Admin → Hardware → Sensors &
-Inputs**, the mirror sends a message for it on the *event bus*. You get the bus in `config`; subscribe in
+inputs**, the mirror sends a message for it on the *event bus*. You get the bus in `config`; subscribe in
 `__init__`:
 
 ```python
