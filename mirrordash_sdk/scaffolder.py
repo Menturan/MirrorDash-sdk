@@ -12,17 +12,17 @@ from string import Template
 TEMPLATES_DIR = files("mirrordash_sdk") / "templates"
 
 
-def _template_files():
-    """(relative path, text) for every file of the template, the shared files first."""
-    for part in ("common", "module"):
+def _template_files(agents: bool):
+    """(relative path, text) for every file of the template, the shared files first; AGENTS.md only with agents."""
+    for part in ("common", "module") + (("agents",) if agents else ()):
         root = Path(str(TEMPLATES_DIR / part))
         for file in sorted(root.rglob("*")):
             if file.is_file() and "__pycache__" not in file.parts:
                 yield file.relative_to(root), file.read_text(encoding="utf-8")
 
 
-def create_module(name: str, description: str, author: str, icon: str = None, dry_run: bool = False) -> Path:
-    """Write a new module from the template (mirrordash_sdk/templates/common and module) and return its directory.
+def create_module(name: str, description: str, author: str, icon: str = None, dry_run: bool = False, agents: bool = False) -> Path:
+    """Write a new module from the template (mirrordash_sdk/templates/common and module, plus agents with agents=True) and return its directory.
 
     Files use $folder_name, $package_name, $class_name, $title, $description, $author and $year; a
     directory named __package__ becomes the Python package, and gitignore becomes .gitignore.
@@ -61,7 +61,7 @@ def create_module(name: str, description: str, author: str, icon: str = None, dr
     print(f"{'[DRY RUN] Would create' if dry_run else 'Creating'} module '{folder_name}' "
           f"in {target_dir}...")
 
-    for relative, text in _template_files():
+    for relative, text in _template_files(agents):
         relative = Path(*(package_name if part == "__package__" else ".gitignore" if part == "gitignore" else part
                           for part in relative.parts))
         if relative.name == "icon.svg":

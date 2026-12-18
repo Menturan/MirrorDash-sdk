@@ -273,3 +273,19 @@ def test_validate_checks_requires_mirrordash():
             assert result.exit_code != 0 and '"requires_mirrordash" must be a version like "0.12"' in result.output
         schema_file.write_text(json.dumps({k: v for k, v in schema.items() if k != "requires_mirrordash"}))
         assert runner.invoke(main, ["validate", "mirrordash-test"]).exit_code == 0  # no field: no check
+
+
+def test_create_module_agents_file_only_with_flag():
+    runner = CliRunner()
+    with runner.isolated_filesystem():
+        assert runner.invoke(main, ["create-module", "mirrordash-plain"]).exit_code == 0
+        assert not Path("mirrordash-plain/AGENTS.md").exists()
+        assert runner.invoke(main, ["create-module", "mirrordash-ai", "--agents"]).exit_code == 0
+        text = Path("mirrordash-ai/AGENTS.md").read_text()
+        assert "uvx mirrordash-sdk guide" in text
+
+
+def test_guide_prints_the_agent_rules():
+    result = CliRunner().invoke(main, ["guide"])
+    assert result.exit_code == 0
+    assert result.output.startswith("# MODULE_AGENTS.md")

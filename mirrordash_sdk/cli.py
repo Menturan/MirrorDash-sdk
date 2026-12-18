@@ -1,4 +1,5 @@
 import click
+from importlib.resources import files
 from pathlib import Path
 
 from .scaffolder import create_module
@@ -20,9 +21,10 @@ def main():
 @click.argument("name")
 @click.option("--description", "-d", default="A custom module for MirrorDash", help="Module description")
 @click.option("--author", "-a", default="MirrorDash Developer", help="Module author name")
-def quickstart_cmd(name, description, author):
+@click.option("--agents", is_flag=True, help="Add an AGENTS.md for AI coding agents")
+def quickstart_cmd(name, description, author, agents):
     """Create a module, set up a local mirror with it, start it and open it in the browser."""
-    target = create_module(name, description, author)
+    target = create_module(name, description, author, agents=agents)
     dev_setup_logic(str(target), editable=True)
     print("\nStarting the mirror; the browser opens when it's up. Stop it with Ctrl+C.")
     open_when_ready()
@@ -33,10 +35,16 @@ def quickstart_cmd(name, description, author):
 @click.option("--description", "-d", default="A custom module for MirrorDash", help="Module description")
 @click.option("--author", "-a", default="MirrorDash Developer", help="Module author name")
 @click.option("--icon", "-i", default=None, help="FontAwesome class OR path to a custom SVG file")
+@click.option("--agents", is_flag=True, help="Add an AGENTS.md for AI coding agents")
 @click.option("--dry-run", is_flag=True, help="Preview generated files without creating them")
-def create_module_cmd(name, description, author, icon, dry_run):
+def create_module_cmd(name, description, author, icon, agents, dry_run):
     """Create a module with every part a module can have, ready to keep or delete."""
-    create_module(name, description, author, icon, dry_run)
+    create_module(name, description, author, icon, dry_run, agents)
+
+@main.command("guide")
+def guide_cmd():
+    """Print the rules for AI coding agents (MODULE_AGENTS.md of this SDK version)."""
+    click.echo((files("mirrordash_sdk") / "MODULE_AGENTS.md").read_text(encoding="utf-8"), nl=False)
 
 @main.command("validate")
 @click.argument("path", default=".", type=click.Path(exists=True, file_okay=False, path_type=Path))

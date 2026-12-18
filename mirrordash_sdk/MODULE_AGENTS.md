@@ -9,8 +9,9 @@ This file provides AI coding agents with instructions for creating, modifying, a
 ### Always Use the CLI Scaffolder
 Never build module packages by hand. Create the module, then delete the parts it doesn't need:
 ```bash
-uvx mirrordash-sdk create-module mirrordash-<name> --description "<description>"
+uvx mirrordash-sdk create-module mirrordash-<name> --description "<description>" --agents
 ```
+`--agents` adds an `AGENTS.md` that points back to these rules; leave it out only if the user doesn't want the file. `uvx mirrordash-sdk guide` prints this guide, always the version of the SDK you build with.
 This gives the right Hatchling layout, entry point, settings form, translations and tests (`uv run pytest`), with every part a module can have, each marked `── <part> ──` in `plugin.py`, `widget.html` and the tests; the module's README lists each part's settings and texts. Delete a part with its settings, texts and tests, and keep the rest as it is written.
 
 ### A Local Mirror
@@ -19,7 +20,7 @@ Inside the module directory, set up a local mirror with the module on it and sta
 uvx mirrordash-sdk dev-setup -e
 uvx mirrordash-sdk start
 ```
-`uvx mirrordash-sdk quickstart mirrordash-<name>` does all of the above in one go and opens the browser.
+`uvx mirrordash-sdk quickstart mirrordash-<name> --agents` does all of the above in one go and opens the browser.
 
 ---
 
