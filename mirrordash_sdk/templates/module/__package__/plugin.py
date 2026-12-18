@@ -182,9 +182,8 @@ class $class_name:
     # ── Home Assistant (MQTT) ── what config_schema.json's "exposes" declares, once the owner shares this module
     # (Admin → Settings → MQTT): Home Assistant shows the value and the relay, and may switch it or ask for an update
     async def share(self, name: str, value):
-        """A value of something "exposes" declares. A mirror before MirrorDash 0.10 has no self.expose: nothing then."""
-        if hasattr(self, "expose"):
-            await self.expose(name, value)
+        """A value of something "exposes" declares."""
+        await self.expose(name, value)
 
     async def on_control(self, name: str, value):
         """A command from Home Assistant, only for what "exposes" marks "control" and the owner allowed, its value

@@ -1208,8 +1208,7 @@ mirror already checked against your declaration. You never see the broker, its p
 command (MQTT can't tell), so a command must never do more than its declaration says: a `play_url` plays
 an address, it doesn't fetch it for anyone or run it. `mirrordash-sdk validate` warns about an entry the
 mirror would leave out. A new module has all of it in its `── Home Assistant (MQTT) ──` part: the fetched value
-as a sensor, the relay as a switch and an *Update now* button, with their tests; it checks
-`hasattr(self, "expose")` so it still runs on a mirror before 0.10.0.
+as a sensor, the relay as a switch and an *Update now* button, with their tests.
 
 ---
 

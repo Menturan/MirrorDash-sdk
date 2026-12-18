@@ -172,11 +172,3 @@ async def test_home_assistant_switches_the_relay_and_asks_for_an_update():
     assert module.fetch_json.call_args.kwargs["max_age"] == 0
     await module.render()
     assert module.fetch_json.call_args.kwargs["max_age"] is None
-
-
-@pytest.mark.asyncio
-async def test_a_mirror_before_mqtt_has_no_expose_and_nothing_breaks():
-    module = make_module(relay_pin=27)
-    del module.expose
-    await module.take_relay()
-    await module.render()
