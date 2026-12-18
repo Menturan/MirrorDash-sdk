@@ -1269,15 +1269,15 @@ A module is shared through GitHub. Every mirror can install it from there, and f
    ```
 4. **Make a release**, from the module's folder:
    ```bash
-   uvx mirrordash-sdk release 0.1.0
+   uvx mirrordash-sdk release 1.0.0
    ```
-   It checks the module, runs its tests, asks you to confirm, then tags the version `v0.1.0`, pushes it
+   It checks the module, runs its tests, asks you to confirm, then tags the version `v1.0.0`, pushes it
    and makes the **GitHub Release**, then puts the topic `mirrordash-module` on the repository. Those last
    steps need the [`gh`](https://cli.github.com/) tool (log in once with `gh auth login`); without it, the
    command prints a link where you press **Publish release**, and says to add the topic yourself
    (repository page, **About**, **Topics**, `mirrordash-module`).
 
-Now your module shows up under **Modules** in every mirror's admin page, and anyone can install it with
+Now your module shows up under **Modules → Add modules** in every mirror's admin page, and anyone can install it with
 one click. They can also paste its address (`git+https://github.com/<you>/mirrordash-outside.git`)
 under **Modules → Add modules → Install from a Git URL or folder**.
 
@@ -1285,7 +1285,7 @@ under **Modules → Add modules → Install from a Git URL or folder**.
 > **Without a GitHub Release, mirrors can't see or install the module.** They always install the newest
 > release, not what's on your main branch.
 
-**A new version:** commit your changes, then `uvx mirrordash-sdk release 0.1.1`. It sets `version` in
+**A new version:** commit your changes, then `uvx mirrordash-sdk release 1.0.1`. It sets `version` in
 `pyproject.toml` to the same number as the tag, so the mirror shows the version you released. Mirrors
 offer the update on the module's card. (`--dry-run` shows what it would do without changing anything.)
 
