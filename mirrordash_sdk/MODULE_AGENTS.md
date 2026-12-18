@@ -4,6 +4,16 @@ This file provides AI coding agents with instructions for creating, modifying, a
 
 ---
 
+## 0. How to Work With the User
+
+1. **Ask, don't assume.** Before you choose the data source, a default, what happens in an edge case (no data, no network, midnight, an empty list) or anything the user hasn't said, ask a short question with the options and your pick first. One question too many costs less than a module built the wrong way.
+2. **Show the look before you build it.** For a new card or a change to how one looks, show a picture first (`uvx mirrordash-sdk screenshot`, or a mockup) and wait for a yes.
+3. **Done means tried, and say what wasn't.** Report what you ran and saw, and name what you could not check: `screenshot` uses Chromium on your computer, while the mirror runs WPE WebKit on a Raspberry Pi 3 with little memory, so speed, GPU use and small rendering differences are only known on a real mirror.
+4. **The least code that works.** Don't build what wasn't asked for. Reuse what the SDK and the mirror give (`self.fetch_json`, the component library, the settings formats) before you write your own. Many small files with one clear purpose, each one a beginner can read in one sitting. Mark a deliberate shortcut with a `ponytail:` comment that names its limit and the way up. Non-trivial logic gets a test.
+5. **Choose libraries on purpose.** Weigh what a library replaces against its upkeep and its cost on the Pi: every instance runs in its own process with its own copy, and a library that has to compile builds on the mirror. Neither add one nor refuse one by reflex.
+
+---
+
 ## 1. Developer Environment & Scaffolding
 
 ### Always Use the CLI Scaffolder
@@ -63,12 +73,21 @@ Before you write a part, read how a published module does it (all at `https://gi
        raise
    ```
 
+### Tests That Involve Time
+Fake the clock: one fixed moment for the whole suite (pass `now` into your functions, or patch `datetime`/`time.monotonic` in the test), away from midnight, week, month and daylight-saving changes, and let a test set its own moment when it needs another. Never compute an expectation from the real current time, so a test passes on every day and at every hour.
+
 ### State & Persistence (OverlayFS Compliance)
 The system runs on a read-only root filesystem in production.
 - **Do not write to package directories**: Never open files relative to `__file__` for writing.
 - **Use the paths in `config`** (each instance has its own; no other folder is writable, and no other module's is readable):
   - `config["data_dir"]`: SQLite databases, configurations, and user state (backed up).
   - `config["cache_dir"]`: temporary data and asset downloads (excluded from backups). `fetch_json` caches its answers here by itself.
+
+### Data Sources
+- **Check the source, don't trust its documentation.** Field names, units and when the data changes are only known from real answers: fetch one, and save a made-up copy of it as the preview's sample. Find out when a feed moves to the next day or week (often midnight UTC, not local time) instead of guessing, and treat "nothing for today" as a failed fetch to try again, not as an empty day.
+- **Use what you may use.** Follow the source's terms. If a service refuses an API key, don't dig in its web page's JavaScript for hidden addresses or tokens. A module ships ready-made sources (streams, feeds) only when their terms allow it; others the owner adds as their own source.
+- **Modules don't know each other.** Share data under generic names (a reading, a message, an event) that any module can send or hear, not under another module's name: the weather module reads "an outdoor temperature", not "Home Assistant".
+- **Secrets in files are backed up as they are.** A token you save in `config["data_dir"]` (an OAuth refresh token, say) goes into the owner's backups unencrypted. Save only what you must, and say so in the README.
 
 ### The Sandbox
 Every instance runs in a process of its own as a user of its own: no `sudo`, no home network except the addresses in `"format": "lan-url"` settings, I²C, SPI and sound playback (never a microphone; stop playing in `on_shown(False)`) but no GPIO chip (`gpiod`, `gpiozero` and `RPi.GPIO` don't work: ask for pins with `await self.gpio([27], output=True)`). The `event_bus` in `config` carries the mirror's hardware messages (`hardware.button`, `hardware.motion`, `hardware.climate`, `hardware.light`, `hardware.fan`); a module's own `publish` stays in its instance, unless `public=True`: then every instance gets it, named `<package>.<what>` (others are dropped), JSON up to 64 kB, 20 a second, readable by every module (no secrets). A class `router` (FastAPI `APIRouter`) is served at `config["api_path"]` without a login: check a secret yourself. Share measurements as `{"value": <number>, "unit": "°C"}` (or `{"state": "on"}`): see "Readings" in MODULE_GUIDE.md. Details: MODULE_GUIDE.md parts 3 and 9.
@@ -116,6 +135,7 @@ All module designs follow the mirror's design system (the component library at `
   - Use Flexbox or CSS Grid with flexible sizing (`flex: 1`, `min-width: 0`, `max-content`).
   - Use text-overflow ellipsis utilities to handle long strings gracefully.
 - **Avoid motion that never ends** (strongly advised against, not forbidden; the owner decides): an `infinite` CSS animation or a `requestAnimationFrame` loop redraws the whole screen 60 times a second all day and keeps the Pi hot; `validate` warns about both. It costs video too: while a video plays the mirror pauses CSS animations but not the module's JavaScript, and each redraw drops a video frame. A module that keeps moving anyway says so in its README and has a setting to turn the motion off or down. Between updates the card stands still; a ticker steps with `setInterval` and a short `transition`. Motion only while something loads, and it stops. A smooth scroll that must keep moving uses `steps()` with one whole pixel per step, no `mask-image` and `will-change: transform` (about a quarter of the cost; `validate` warns mildly).
+- **GPU memory on a Pi 3 is small**: the screen's whole GPU pool is 256 MB and the mirror uses most of it. Each full-screen layer (a big animated or `will-change` element, a `background`/`foreground` card) costs a texture of its size, about 8 MB per 1920×1080; keep a module's layers under about 25 MB together. The number of layers costs, not how much is drawn inside one: draw many shapes in one layer, never one layer per shape. Too much and the screen's renderer crashes.
 - **Shadow DOM Encapsulation**: Remember that modules render inside Shadow DOM. CSS beyond the building blocks goes in a template `<style>` block; other page styles do not cascade in, and global scripts (`document.querySelector`) cannot select your module's elements. Every template `<script>` gets `root` (the module's shadow root): query from it and keep timers on it (`clearInterval(root._timer); root._timer = setInterval(...)`). Never use `document.currentScript` (null in a shadow root) or globals (two instances would share them).
 
 ---
