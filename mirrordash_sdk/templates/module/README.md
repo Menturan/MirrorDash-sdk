@@ -12,7 +12,7 @@ The key is only sent to the service, in a request header; the mirror never logs 
 
 ## Send it a value (optional)
 
-Set a **Token** in the module's settings. Then a phone shortcut, a sensor or Home Assistant can send the module a
+Set an **Access token** in the module's settings. Then a phone shortcut, a sensor or Home Assistant can send the module a
 value, shown as *Sent* and kept across restarts:
 
 ```bash
